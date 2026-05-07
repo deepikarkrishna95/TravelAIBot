@@ -1,0 +1,59 @@
+%% System context — TravelAIBot
+%% Shows the platform and its external actors / providers.
+%% Render in any Mermaid-aware tool (mermaid.live, GitHub, VS Code).
+
+flowchart LR
+    subgraph Users["End Users"]
+        webUser[("Web user<br/>(PWA)")]
+    end
+
+    subgraph Platform["TravelAIBot Platform"]
+        gateway[API Gateway]
+        services[12 Microservices<br/>+ Agent Layer]
+        store[(Postgres / Redis<br/>R2 / Meilisearch)]
+        services <--> gateway
+        gateway <--> services
+        services <--> store
+    end
+
+    subgraph AI["AI Provider"]
+        anthropic[Anthropic Claude API]
+        voyage[Voyage AI<br/>embeddings]
+    end
+
+    subgraph Travel["Travel Providers (public)"]
+        redbus[RedBus]
+        irctc[IRCTC / Ixigo]
+        sky[Skyscanner / MMT]
+        booking[Booking.com / Hostelworld]
+        zostel[Zostel]
+        airbnb[Airbnb]
+        ola[Ola / Uber / Yulu / Rapido]
+        thrill[Thrillophilia / GetYourGuide / BanBanjara]
+    end
+
+    subgraph Util["Utility Providers"]
+        weather[OpenWeather]
+        places[Google Places]
+        msg[MSG91 / Twilio]
+        post[Postmark]
+    end
+
+    webUser <--> gateway
+
+    services -- agents --> anthropic
+    services -- embeddings --> voyage
+
+    services -- scrape / deep-link --> redbus
+    services -- scrape / deep-link --> irctc
+    services -- scrape / deep-link --> sky
+    services -- scrape / deep-link --> booking
+    services -- scrape / deep-link --> zostel
+    services -- scrape / deep-link --> airbnb
+    services -- deep-link --> ola
+    services -- scrape / deep-link --> thrill
+
+    services <--> weather
+    services <--> places
+    services -- OTP --> msg
+    services -- email --> post

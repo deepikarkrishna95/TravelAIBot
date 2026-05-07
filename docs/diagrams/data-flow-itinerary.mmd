@@ -1,0 +1,35 @@
+%% Data flow — itinerary creation
+%% Walks the request through all components.
+
+flowchart LR
+    user([User]) --> web[PWA]
+    web -- POST /v1/trips --> gw[Gateway]
+    gw --> trip[trip-svc]
+    trip -- create skeleton --> pg[(Postgres)]
+    trip --> gw
+    gw --> web
+    web -- WSS subscribe --> orch[agent-orchestrator-svc]
+
+    web -- WSS plan msg --> orch
+    orch -- delegate architect --> worker[agent-worker-svc]
+    worker -- transport.search --> agg[aggregator-svc]
+    worker -- stays.search --> agg
+    worker -- cafe.search --> cafe[cafe-svc]
+    worker -- weather.forecast --> weather[weather-svc]
+
+    agg -- cache miss --> providers[(Travel providers)]
+    agg -- cache hit --> redis[(Redis)]
+    agg --> pg
+
+    cafe --> meili[(Meilisearch)]
+    cafe --> pg
+
+    weather -- cache miss --> ow[OpenWeather]
+    weather -- cache hit --> redis
+
+    worker -- trip.update --> trip
+    trip -- emit event --> nats[(NATS)]
+    notif[notif-svc] -- consume --> nats
+    notif -- push --> web
+
+    orch -- stream tokens --> web

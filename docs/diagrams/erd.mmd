@@ -1,0 +1,218 @@
+%% Entity-Relationship Diagram — TravelAIBot core data model
+%% See docs/07-data-model.md for fields per entity.
+
+erDiagram
+    USER ||--o{ TRIP : owns
+    USER ||--o{ MEMBER : joins
+    USER ||--o{ EXPENSE : pays
+    USER ||--o{ MEDIAASSET : uploads
+    USER ||--o{ SESSION : holds
+
+    TRIP ||--o{ ITINERARY : "versioned"
+    TRIP ||--o{ DAY : has
+    TRIP ||--o{ BOOKING : tracks
+    TRIP ||--o{ GROUP : has
+    TRIP ||--o{ CHECKLIST : has
+    TRIP ||--o{ WEATHERSNAPSHOT : caches
+
+    DAY ||--o{ STOP : contains
+
+    GROUP ||--o{ MEMBER : holds
+    GROUP ||--o{ EXPENSE : tracks
+    GROUP ||--o{ SETTLEMENT : tracks
+    GROUP ||--o{ MEDIAASSET : holds
+
+    EXPENSE ||--o{ EXPENSESHARE : split
+
+    CHECKLIST ||--o{ CHECKLISTITEM : has
+
+    STOP }o--o| CAFEPLACE : refs
+    STOP }o--o| ACTIVITYLISTING : refs
+
+    USER {
+        string id PK
+        string phone UK
+        string email UK
+        string name
+        string locale
+        string currency
+        string upiId
+        json prefs
+    }
+
+    TRIP {
+        string id PK
+        string ownerId FK
+        string title
+        string source
+        string[] destinations
+        date startDate
+        date endDate
+        int partySize
+        enum budgetTier
+        int budgetAmount
+        string budgetCurrency
+        enum status
+        string baseCurrency
+        string itineraryId
+    }
+
+    ITINERARY {
+        string id PK
+        string tripId FK
+        int version
+        enum generatedBy
+        json json
+        int promptCost
+        int completionCost
+    }
+
+    DAY {
+        string id PK
+        string tripId FK
+        int dayNum
+        date date
+        string summary
+        string weatherId FK
+    }
+
+    STOP {
+        string id PK
+        string dayId FK
+        int order
+        enum type
+        string placeName
+        float placeLat
+        float placeLng
+        string placeRefId
+        string startTime
+        string endTime
+        int costAmount
+        string costCurrency
+        bool optional
+        json meta
+    }
+
+    GROUP {
+        string id PK
+        string tripId FK
+        string inviteCode UK
+        string baseCurrency
+    }
+
+    MEMBER {
+        string id PK
+        string groupId FK
+        string userId FK
+        enum role
+    }
+
+    EXPENSE {
+        string id PK
+        string groupId FK
+        string paidById FK
+        int amountMinor
+        string currency
+        decimal fxRateAtCreate
+        enum category
+        enum splitMode
+        date occurredAt
+    }
+
+    EXPENSESHARE {
+        string id PK
+        string expenseId FK
+        string userId FK
+        int amountMinor
+        int shares
+    }
+
+    SETTLEMENT {
+        string id PK
+        string groupId FK
+        string fromUserId FK
+        string toUserId FK
+        int amountMinor
+        string upiTxnRef
+        date settledAt
+    }
+
+    CHECKLIST {
+        string id PK
+        string tripId FK
+        enum kind
+        string title
+        bool isShared
+    }
+
+    CHECKLISTITEM {
+        string id PK
+        string checklistId FK
+        string label
+        string reason
+        bool essential
+        bool packed
+    }
+
+    MEDIAASSET {
+        string id PK
+        string groupId FK
+        string uploaderId FK
+        string s3Key UK
+        string mime
+        bigint sizeBytes
+        string sha256
+        date takenAt
+        int dayNum
+    }
+
+    WEATHERSNAPSHOT {
+        string id PK
+        string tripId FK
+        float lat
+        float lng
+        date date
+        json payload
+        date expiresAt
+    }
+
+    BOOKING {
+        string id PK
+        string tripId FK
+        string userId FK
+        enum type
+        string providerName
+        string deepLink
+        int costAmount
+        enum status
+    }
+
+    SESSION {
+        string id PK
+        string userId FK
+        string refreshHash
+        date expiresAt
+    }
+
+    CAFEPLACE {
+        string id PK
+        string city
+        string name
+        float lat
+        float lng
+        string[] vibes
+        string[] diet
+        string igHandle
+        int priceForTwoMinor
+        float rating
+    }
+
+    ACTIVITYLISTING {
+        string id PK
+        string city
+        string category
+        string name
+        string providerName
+        int priceMinor
+        string deepLink
+    }

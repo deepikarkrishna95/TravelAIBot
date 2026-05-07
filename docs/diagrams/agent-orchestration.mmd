@@ -1,0 +1,62 @@
+%% Agent orchestration — TravelAIBot
+%% Supervisor + workers pattern.
+
+sequenceDiagram
+    actor User
+    participant FE as Next.js PWA
+    participant Orch as Orchestrator
+    participant Arch as Architect
+    participant Tr as Transport agent
+    participant St as Stays agent
+    participant Disc as Discovery agent
+    participant Bud as Budget Optimizer
+    participant Tools as MCP tools<br/>(aggregator, cafe, weather, places)
+
+    User->>FE: "Bangalore to Goa, 5 days, ₹8000, solo"
+    FE->>Orch: WSS plan request
+    activate Orch
+
+    Orch->>Tools: weather.forecast (per dest)
+    Tools-->>Orch: forecast
+
+    Orch->>FE: agent.delegate (architect)
+    Orch->>Arch: subtask: build day grid
+    activate Arch
+
+    par Parallel delegations
+        Arch->>Tr: subtask: BLR→GOA round trip, ₹2k cap
+        activate Tr
+        Tr->>Tools: transport.search
+        Tools-->>Tr: options
+        Tr-->>Arch: chosen + rationale
+        deactivate Tr
+    and
+        Arch->>St: subtask: Goa stays, backpacker tier
+        activate St
+        St->>Tools: stays.search
+        Tools-->>St: options
+        St-->>Arch: chosen + alternates
+        deactivate St
+    and
+        Arch->>Disc: subtask: cafes + activities Goa
+        activate Disc
+        Disc->>Tools: cafe.search, activity.search
+        Tools-->>Disc: results
+        Disc-->>Arch: cafes + activities
+        deactivate Disc
+    end
+
+    Arch->>Tools: trip.update (Day[])
+    Arch-->>Orch: composed itinerary
+    deactivate Arch
+
+    Orch->>Bud: subtask: optimise within budget
+    activate Bud
+    Bud->>Tools: trip.get
+    Tools-->>Bud: full plan
+    Bud-->>Orch: 5 swap suggestions
+    deactivate Bud
+
+    Orch->>FE: stream final plan + budget tips
+    deactivate Orch
+    FE-->>User: render plan

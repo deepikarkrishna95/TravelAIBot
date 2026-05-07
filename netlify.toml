@@ -1,0 +1,15 @@
+[build]
+  publish = "mockup"
+
+[functions]
+  directory = "netlify/functions"
+
+[[redirects]]
+  from = "/api/llm"
+  to = "/.netlify/functions/llm"
+  status = 200
+
+[[redirects]]
+  from = "/api/plan"
+  to = "/.netlify/functions/plan"
+  status = 200

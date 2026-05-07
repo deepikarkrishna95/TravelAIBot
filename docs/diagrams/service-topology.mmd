@@ -1,0 +1,85 @@
+%% Service topology — TravelAIBot
+%% Microservices + multi-agent layer + shared infra.
+
+flowchart TB
+    web[Next.js 15 PWA]
+    gw[API Gateway<br/>Kong / CF Workers]
+
+    web -- HTTPS / WSS --> gw
+
+    subgraph CoreSvcs["Core services"]
+        auth[auth-svc]
+        trip[trip-svc]
+        group[group-svc]
+        agg[aggregator-svc]
+        cafe[cafe-svc]
+        weather[weather-svc]
+        media[media-svc]
+        notif[notif-svc]
+    end
+
+    subgraph AgentLayer["Agent layer"]
+        orch[agent-orchestrator-svc]
+        worker[agent-worker-svc]
+        mem[memory-svc]
+    end
+
+    subgraph Storage["Stateful infra"]
+        pg[(Postgres<br/>per-svc schemas)]
+        redis[(Redis)]
+        r2[(R2 object store)]
+        meili[(Meilisearch)]
+        nats[(NATS JetStream)]
+    end
+
+    subgraph External["External"]
+        claude[Anthropic Claude]
+        ow[OpenWeather]
+        gp[Google Places]
+        providers[Travel providers]
+    end
+
+    gw --> auth
+    gw --> trip
+    gw --> group
+    gw --> agg
+    gw --> cafe
+    gw --> weather
+    gw --> media
+    gw --> notif
+    gw --> orch
+
+    orch -- spawn --> worker
+    worker -- MCP --> trip
+    worker -- MCP --> group
+    worker -- MCP --> agg
+    worker -- MCP --> cafe
+    worker -- MCP --> weather
+    worker -- MCP --> media
+    worker -- MCP --> mem
+    worker --> claude
+
+    auth --> pg
+    auth --> redis
+    trip --> pg
+    group --> pg
+    agg --> pg
+    agg --> redis
+    cafe --> pg
+    cafe --> meili
+    weather --> redis
+    media --> pg
+    media --> r2
+    mem --> pg
+    notif --> pg
+
+    weather --> ow
+    cafe --> gp
+    agg --> providers
+
+    auth -. event .-> nats
+    trip -. event .-> nats
+    group -. event .-> nats
+    agg -. event .-> nats
+    media -. event .-> nats
+    notif -. consume .-> nats
