@@ -102,6 +102,30 @@ async function groqChat(messages, options = {}) {
   return data;
 }
 
+async function groqJsonChat(messages, options = {}) {
+  try {
+    return await groqChat(messages, {
+      ...options,
+      response_format: { type: "json_object" },
+    });
+  } catch (err) {
+    const detail = String(err.message || "");
+    if (!detail.includes("failed_generation") && !detail.includes("generate JSON")) {
+      throw err;
+    }
+    return groqChat([
+      ...messages,
+      {
+        role: "user",
+        content: "Retry. Return a single valid JSON object only. Do not use markdown fences, comments, or trailing commas.",
+      },
+    ], {
+      ...options,
+      response_format: undefined,
+    });
+  }
+}
+
 module.exports = {
   groqModel,
   json,
@@ -110,4 +134,5 @@ module.exports = {
   extractJsonObject,
   normalizePlan,
   groqChat,
+  groqJsonChat,
 };

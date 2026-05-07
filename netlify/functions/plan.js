@@ -1,4 +1,4 @@
-const { groqModel, groqChat, json, planSystemPrompt, extractJsonObject, normalizePlan } = require("./_groq");
+const { groqModel, groqJsonChat, json, planSystemPrompt, extractJsonObject, normalizePlan } = require("./_groq");
 
 exports.handler = async (event) => {
   if (event.httpMethod !== "POST") return json(405, { error: "Use POST" });
@@ -27,13 +27,12 @@ exports.handler = async (event) => {
       context,
     ].join("\n");
 
-    const data = await groqChat([
+    const data = await groqJsonChat([
       { role: "system", content: planSystemPrompt() },
       { role: "user", content: userContent },
     ], {
       temperature: 0.25,
       max_tokens: 1800,
-      response_format: { type: "json_object" },
     });
 
     const content = data.choices?.[0]?.message?.content || "";
